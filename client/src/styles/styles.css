@@ -2150,10 +2150,23 @@ main > section {
   font-size: 0.9rem;
   margin-bottom: 1rem;
 }
+.cart-summary__checkout,
 .cart-summary__continue {
   display: inline-flex;
   justify-content: center;
   width: 100%;
+}
+.cart-summary__checkout:disabled,
+.cart-summary__clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cart-summary__login-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+.cart-summary__continue {
+  margin-top: 0.75rem;
 }
 .cart-summary__clear {
   width: 100%;
