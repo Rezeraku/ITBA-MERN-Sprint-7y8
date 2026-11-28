@@ -3,6 +3,8 @@ import cors from 'cors';
 import logger from './middleware/logger.js';
 import router from './routes/products.js';
 import opinionesRouter from './routes/opinions.js';
+import healthRouter from './routes/health.js';
+import authRouter from './routes/auth.js';
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
 
@@ -27,12 +29,14 @@ app.use(logger);
 // Límite explícito para el cuerpo de las peticiones
 app.use(express.json({ limit: '100kb' }));
 
-// Chequeo de salud (útil para probar el despliegue y para Render)
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+// Chequeo de salud: estado del servidor y de MongoDB (útil para probar el
+// despliegue y como "Health Check Path" de Render).
+app.use('/api/health', healthRouter);
 
 // Rutas de la API
 app.use('/api/productos', router);
 app.use('/api/opiniones', opinionesRouter);
+app.use('/api/auth', authRouter);
 
 // Manejo de errores y rutas no encontradas (siempre al final)
 app.use(notFound);

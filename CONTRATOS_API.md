@@ -1,0 +1,109 @@
+# Contratos de la API y nombres — Sprint 7 y 8
+
+Documento de la **etapa 0**: define qué endpoints, rutas y nombres usa todo el equipo, para que backend y frontend avancen en paralelo sin pisarse. Si algo cambia, se cambia **acá primero**.
+
+## Estado de las etapas
+
+| Etapa | Tema | Estado |
+| --- | --- | --- |
+| 0 | Contratos y nombres (este documento) | ✅ Hecha |
+| 1 | Backend: usuarios y autenticación | ✅ Hecha |
+| 2 | Backend: middleware JWT y pedidos | ⬜ |
+| 3 | Frontend: AuthContext y servicios | ⬜ |
+| 4 | Frontend: rutas protegidas y UI condicional | ⬜ |
+| 5 | Carrito y checkout | ⬜ |
+| 6 | Despliegue en producción | ⬜ |
+
+## Endpoints de la API
+
+| Método | Ruta | Acceso | Qué hace | Etapa |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Público | Crea el usuario con la contraseña hasheada | 1 ✅ |
+| `POST` | `/api/auth/login` | Público | Valida credenciales y devuelve el JWT | 1 ✅ |
+| `GET` | `/api/auth/me` | Token | Devuelve el usuario del token; sirve para validar la sesión | 2 |
+| `POST` | `/api/pedidos` | Token | Crea un pedido asociado al usuario del token | 2 |
+| `GET` | `/api/pedidos` | Token | Lista **solo** los pedidos del usuario del token | 2 |
+
+El controlador `getMe` ya está escrito (etapa 1); falta el middleware de la etapa 2 para registrar `GET /api/auth/me`.
+
+### Formato de las respuestas
+
+Todas llevan la misma forma: `{ "data": ..., "error": null }` si salió bien, o `{ "data": null, "error": { "message": "...", "code": "..." } }` si falló.
+
+**Registro** — `POST /api/auth/register`
+
+```json
+// Body
+{ "nombre": "Ana", "apellido": "Gómez", "email": "ana@mail.com", "telefono": "1155550000", "password": "clave-segura-1" }
+// 201
+{ "data": { "id": "...", "nombre": "Ana", "apellido": "Gómez", "email": "ana@mail.com", "telefono": "1155550000", "createdAt": "..." }, "error": null }
+```
+
+**Login** — `POST /api/auth/login`
+
+```json
+// Body
+{ "email": "ana@mail.com", "password": "clave-segura-1" }
+// 200
+{ "data": { "token": "<JWT>", "usuario": { "id": "...", "nombre": "Ana", "email": "ana@mail.com" } }, "error": null }
+```
+
+**Crear pedido** — `POST /api/pedidos` (propuesta, a confirmar en la etapa 2)
+
+```json
+// Body: el cliente manda solo producto y cantidad; el nombre y el precio los toma el backend de la base
+{ "items": [{ "producto": "<id del producto>", "cantidad": 2 }] }
+// 201
+{ "data": { "id": "...", "usuario": "<id>", "items": [{ "producto": "<id>", "nombre": "...", "precio": 1000, "cantidad": 2 }], "total": 2000, "createdAt": "..." }, "error": null }
+```
+
+El usuario del pedido **siempre** sale de `req.user` (el token), nunca del body.
+
+### Códigos de error
+
+| Código HTTP | Cuándo | `error.code` |
+| --- | --- | --- |
+| `400` | Faltan email o contraseña en el login | `BAD_REQUEST` |
+| `401` | Credenciales incorrectas; falta el token, es inválido o venció | `UNAUTHORIZED` |
+| `409` | Email ya registrado | `CONFLICT` |
+| `422` | Datos inválidos (contraseña corta, email mal formado, nombre vacío) | `VALIDATION_ERROR` |
+
+El token viaja en el encabezado `Authorization: Bearer <token>`.
+
+## Modelos (MongoDB)
+
+- **User**: `nombre`, `apellido`, `email` (único, en minúsculas), `telefono`, `password` (hash de bcrypt; nunca sale en las respuestas), `createdAt`.
+- **Order**: `usuario` (referencia a User), `items[]` (`producto` → referencia a Product, `nombre`, `precio`, `cantidad`), `total`, `createdAt`.
+
+## Rutas del frontend
+
+| Ruta | Acceso | Nota |
+| --- | --- | --- |
+| `/registro` | Público | Hoy es `/register` |
+| `/login` | Público | |
+| `/perfil` | 🔒 Sesión | Hoy es `/cuenta` |
+| `/mis-pedidos` | 🔒 Sesión | Nueva |
+
+Sin sesión, las rutas protegidas redirigen a `/login`. Las rutas viejas (`/register`, `/cuenta`) pueden quedar como redirección.
+
+## Nombres de archivos acordados
+
+| Backend (`server/src/`) | Frontend (`client/src/`) |
+| --- | --- |
+| `models/User.js` ✅, `models/Order.js` | `context/AuthContext.js`, `context/AuthProvider.jsx` |
+| `controllers/authController.js` ✅, `controllers/orderController.js` | `services/authService.js` (`login`, `register`, `getMe`) |
+| `routes/auth.js` ✅, `routes/orders.js` | `services/orderService.js` (`crearPedido`, `getMisPedidos`) |
+| `middleware/auth.js` | `components/auth/ProtectedRoute.jsx` |
+| `config/jwt.js` ✅ | `pages/MisPedidos.jsx` |
+
+## Variables de entorno
+
+| Variable | Dónde | Descripción |
+| --- | --- | --- |
+| `MONGODB_URI` | Backend | Conexión a Atlas (ya existe) |
+| `JWT_SECRET` | Backend | Secreto del JWT, mínimo 32 caracteres. El servidor **no arranca** si falta ✅ |
+| `JWT_EXPIRES_IN` | Backend | Duración de la sesión (opcional, por defecto `7d`) |
+| `CORS_ORIGIN` | Backend | URL del frontend (en producción, la de Vercel sin barra final) |
+| `VITE_API_URL` | Frontend | URL de la API **con** `/api` (ej.: `https://<api>.onrender.com/api`) |
+
+Convención del frontend (propuesta): el JWT se guarda en `localStorage` con la clave `hermanos-jota-token`.

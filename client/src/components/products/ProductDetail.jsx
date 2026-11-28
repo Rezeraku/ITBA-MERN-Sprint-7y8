@@ -19,6 +19,7 @@ export default function ProductDetail({ producto }) {
 
   // Los carruseles son un complemento: si el catálogo no carga, simplemente
   // no se muestran (la ficha del producto en sí ya está completa y usable).
+  // health-check: estados-opcionales (no se muestra carga ni error a propósito)
   const { data: catalogo } = useApiQuery((signal) => getProductos({ signal }), []);
   const relacionados = buildRelated(producto, catalogo ?? []);
 

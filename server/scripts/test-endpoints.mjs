@@ -1,5 +1,5 @@
 // Prueba los 5 endpoints de productos contra una URL (local o Render).
-// Uso:  node scripts/test-endpoints.mjs https://TU-SERVICIO.onrender.com
+// Uso:  npm run health:crud -- https://TU-SERVICIO.onrender.com
 // Crea un producto de prueba y lo borra al final: no deja basura en Atlas.
 
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/+$/, '');
