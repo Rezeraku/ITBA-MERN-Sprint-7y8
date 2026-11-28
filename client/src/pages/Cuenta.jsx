@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FormField from '../components/ui/FormField.jsx';
+import { getErrorMessage } from '../services/api.js';
 import { TELEFONO_VALIDO } from '../utils/validators.js';
 
 function formDesdeUsuario(usuario) {
@@ -18,19 +19,32 @@ function Cuenta({ usuario, onActualizar, onLogout }) {
   const [errores, setErrores] = useState({});
   const [editando, setEditando] = useState(false);
   const [exito, setExito] = useState(false);
+  const [errorServidor, setErrorServidor] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const puedeEditar = typeof onActualizar === 'function';
 
   function cambiar(e) {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const siguiente = { ...form, [e.target.name]: e.target.value };
+    const campo = e.target.name;
+    setForm(siguiente);
+    setErrorServidor('');
+    setErrores((actuales) => {
+      if (validar(siguiente)[campo] || !actuales[campo]) return actuales;
+      const { [campo]: _error, ...resto } = actuales;
+      return resto;
+    });
   }
 
   function empezarEdicion() {
     setExito(false);
+    setErrorServidor('');
     setEditando(true);
   }
 
   function cancelar() {
     setForm(formDesdeUsuario(usuario));
     setErrores({});
+    setErrorServidor('');
     setEditando(false);
   }
 
@@ -70,46 +84,62 @@ function Cuenta({ usuario, onActualizar, onLogout }) {
     return nuevosErrores;
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
+    if (!puedeEditar) return;
 
+    setErrorServidor('');
     const erroresEncontrados = validar(form);
     setErrores(erroresEncontrados);
-    if (Object.keys(erroresEncontrados).length > 0) return;
+    const primerCampoInvalido = Object.keys(erroresEncontrados)[0];
+    if (primerCampoInvalido) {
+      e.currentTarget.elements.namedItem(primerCampoInvalido)?.focus();
+      return;
+    }
 
     const datos = {
       nombre: form.nombre.trim(),
       apellido: form.apellido.trim(),
       telefono: form.telefono.trim(),
-      passwordActual: form.passwordActual,
-      passwordNueva: form.passwordNueva,
     };
 
-    const mensaje = onActualizar(datos);
-    if (mensaje) {
-      setErrores({ passwordActual: mensaje });
-      return;
+    if (form.passwordActual || form.passwordNueva) {
+      datos.passwordActual = form.passwordActual;
+      datos.passwordNueva = form.passwordNueva;
     }
 
-    setForm({
-      ...form,
-      nombre: datos.nombre,
-      apellido: datos.apellido,
-      telefono: datos.telefono,
-      passwordActual: '',
-      passwordNueva: '',
-      confirmacion: '',
-    });
-    setEditando(false);
-    setExito(true);
+    setGuardando(true);
+    try {
+      const actualizado = await onActualizar(datos);
+      setForm({
+        ...form,
+        nombre: actualizado.nombre ?? datos.nombre,
+        apellido: actualizado.apellido ?? datos.apellido,
+        telefono: actualizado.telefono ?? datos.telefono,
+        passwordActual: '',
+        passwordNueva: '',
+        confirmacion: '',
+      });
+      setErrores({});
+      setEditando(false);
+      setExito(true);
+    } catch (err) {
+      setErrorServidor(getErrorMessage(err, 'No pudimos actualizar tus datos. Probá de nuevo.'));
+    } finally {
+      setGuardando(false);
+    }
   }
 
   return (
     <section className="cuenta">
       <h1>Mi cuenta</h1>
-      <p className="cuenta__intro">
-        Estos son tus datos personales. Podés editarlos cuando quieras.
-      </p>
+      <p className="cuenta__intro">Estos son los datos de tu cuenta.</p>
+
+      {errorServidor && (
+        <p className="form-field__error" role="alert">
+          {errorServidor}
+        </p>
+      )}
 
       {exito && (
         <p className="cuenta__exito" role="status">
@@ -202,17 +232,24 @@ function Cuenta({ usuario, onActualizar, onLogout }) {
         <div className="cuenta__botones">
           {editando ? (
             <div className="cuenta__acciones">
-              <button type="submit" className="btn btn--primary">
-                Guardar cambios
+              <button type="submit" className="btn btn--primary" disabled={guardando}>
+                {guardando ? 'Guardando...' : 'Guardar cambios'}
               </button>
-              <button type="button" className="btn btn--secondary" onClick={cancelar}>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={cancelar}
+                disabled={guardando}
+              >
                 Cancelar
               </button>
             </div>
           ) : (
-            <button type="button" className="btn btn--secondary" onClick={empezarEdicion}>
-              Editar datos
-            </button>
+            puedeEditar && (
+              <button type="button" className="btn btn--secondary" onClick={empezarEdicion}>
+                Editar datos
+              </button>
+            )
           )}
 
           <button type="button" className="btn btn--secondary cuenta__logout" onClick={onLogout}>

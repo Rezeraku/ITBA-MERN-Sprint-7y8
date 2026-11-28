@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FormField from '../components/ui/FormField.jsx';
 import { EMAIL_VALIDO, TELEFONO_VALIDO } from '../utils/validators.js';
+import { useAuth } from '../hooks/useAuth.js';
+import { getErrorMessage } from '../services/api.js';
 
 const FORM_VACIO = {
   nombre: '',
@@ -12,9 +14,11 @@ const FORM_VACIO = {
   confirmacion: '',
 };
 
-function Register({ onRegistrar }) {
+function Register() {
+  const { register } = useAuth();
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
+  const [enviando, setEnviando] = useState(false);
   const navigate = useNavigate();
 
   function cambiar(e) {
@@ -55,7 +59,7 @@ function Register({ onRegistrar }) {
     return nuevosErrores;
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
 
     const erroresEncontrados = validar(form);
@@ -63,14 +67,18 @@ function Register({ onRegistrar }) {
     if (Object.keys(erroresEncontrados).length > 0) return;
 
     const { confirmacion, ...datos } = form;
-    const mensaje = onRegistrar(datos);
+    setEnviando(true);
 
-    if (mensaje) {
-      setErrores({ email: mensaje });
-      return;
+    try {
+      await register(datos);
+      navigate('/login');
+    } catch (err) {
+      // El backend ya distingue email repetido (409) de otros datos inválidos.
+      const mensaje = getErrorMessage(err, 'No pudimos crear tu cuenta. Probá de nuevo.');
+      setErrores(err?.status === 409 ? { email: mensaje } : { general: mensaje });
+    } finally {
+      setEnviando(false);
     }
-
-    navigate('/login');
   }
 
   return (
@@ -140,8 +148,19 @@ function Register({ onRegistrar }) {
             error={errores.confirmacion}
           />
 
-          <button type="submit" className="btn btn--primary auth__submit">
-            Crear cuenta
+          {errores.general && (
+            <p className="form-field__error" role="alert">
+              {errores.general}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn--primary auth__submit"
+            disabled={enviando}
+            aria-busy={enviando}
+          >
+            {enviando ? 'Creando cuenta...' : 'Crear cuenta'}
           </button>
         </form>
 

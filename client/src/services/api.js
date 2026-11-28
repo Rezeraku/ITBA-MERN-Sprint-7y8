@@ -6,6 +6,46 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api').replace(/\/+$/, '');
 const DEFAULT_TIMEOUT_MS = 15000;
 
+// Clave única del JWT en localStorage. La usan AuthProvider (para guardar,
+// leer y borrar la sesión) y este cliente HTTP (para mandar el header).
+export const AUTH_TOKEN_KEY = 'hermanos-jota-token';
+
+// Aviso para AuthProvider: el token guardado ya no sirve (401). Se emite desde
+// acá para que cualquier petición autenticada cierre la sesión, no solo /auth/me.
+export const AUTH_UNAUTHORIZED_EVENT = 'hermanos-jota:unauthorized';
+
+// Copia en memoria: si el navegador bloquea localStorage, la sesión igual
+// funciona mientras dure la pestaña.
+let tokenEnMemoria = null;
+
+export function getAuthToken() {
+  if (tokenEnMemoria) return tokenEnMemoria;
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    // Storage desactivado (modo privado, permisos): se sigue sin sesión.
+    return null;
+  }
+}
+
+export function setAuthToken(token) {
+  tokenEnMemoria = token;
+  try {
+    localStorage.setItem(AUTH_TOKEN_KEY, token);
+  } catch {
+    // Queda solo la copia en memoria.
+  }
+}
+
+export function clearAuthToken() {
+  tokenEnMemoria = null;
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // No hay nada que limpiar.
+  }
+}
+
 // kind: 'network' (sin conexión / servidor caído), 'timeout',
 // 'invalid-response' (un 2xx que no era JSON) o 'http' (el servidor
 // respondió con un error).
@@ -130,11 +170,17 @@ export async function apiFetch(
 
   try {
     let res;
+    let tokenEnviado = null;
     try {
+      // Si hay sesión, el token viaja en todas las peticiones. El backend
+      // ignora el header en las rutas públicas y responde 401 en las privadas.
+      const token = getAuthToken();
+      tokenEnviado = token;
       res = await fetch(`${API_URL}${path}`, {
         method,
         headers: {
           Accept: 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
           ...(body !== undefined && { 'Content-Type': 'application/json' }),
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -169,6 +215,16 @@ export async function apiFetch(
     }
 
     if (!res.ok) {
+      // El token guardado venció o dejó de ser válido: se borra y se avisa a
+      // AuthProvider para que cierre la sesión en toda la app. Login y registro
+      // quedan afuera porque su 401 es "credenciales incorrectas", no sesión vencida.
+      const esRutaDeCredenciales = path === '/auth/login' || path === '/auth/register';
+      if (res.status === 401 && tokenEnviado && !esRutaDeCredenciales) {
+        clearAuthToken();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT));
+        }
+      }
       throw httpErrorFromResponse(res, payload === UNPARSEABLE ? undefined : payload);
     }
     if (payload === UNPARSEABLE) {

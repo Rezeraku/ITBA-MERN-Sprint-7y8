@@ -1,0 +1,278 @@
+{
+  "info": {
+    "name": "Hermanos Jota - Etapa 2 (middleware y pedidos)",
+    "description": "Valida GET /api/auth/me, el 401 sin token y el flujo de pedidos: crear un pedido con el usuario del token, listar solo los propios y comprobar que otro usuario no ve pedidos ajenos. Requiere el catálogo cargado (`npm run seed`). Correr las requests en orden.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "password", "value": "clave-segura-1" },
+    { "key": "token", "value": "" },
+    { "key": "productoId", "value": "" },
+    { "key": "pedidoId", "value": "" },
+    { "key": "tokenOtro", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Registro válido (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('email', 'pedidos' + Date.now() + '@mail.com');"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('no devuelve la contraseña', () => pm.expect(pm.response.json().data).to.not.have.property('password'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Gómez\",\n  \"email\": \"{{email}}\",\n  \"telefono\": \"1155550000\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Login (200) y guardar token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('devuelve token y usuario', () => { pm.expect(json.data.token).to.be.a('string'); pm.expect(json.data.usuario.email).to.eql(pm.collectionVariables.get('email')); });",
+              "pm.collectionVariables.set('token', json.data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. GET /auth/me con token (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('mismo email del login', () => pm.expect(pm.response.json().data.email).to.eql(pm.collectionVariables.get('email')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "4. GET /pedidos SIN token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+              "pm.test('código UNAUTHORIZED', () => pm.expect(pm.response.json().error.code).to.eql('UNAUTHORIZED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/pedidos"
+      }
+    },
+    {
+      "name": "5. Tomar un producto del catálogo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const productos = pm.response.json().data;",
+              "pm.test('hay al menos un producto (correr npm run seed)', () => pm.expect(productos.length).to.be.above(0));",
+              "pm.collectionVariables.set('productoId', productos[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/productos"
+      }
+    },
+    {
+      "name": "6. POST /pedidos con token (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const pedido = pm.response.json().data;",
+              "pm.collectionVariables.set('pedidoId', pedido.id);",
+              "pm.test('ítem con datos del catálogo', () => { pm.expect(pedido.items[0].producto).to.eql(pm.collectionVariables.get('productoId')); pm.expect(pedido.items[0].cantidad).to.eql(2); });",
+              "pm.test('total calculado por el backend', () => pm.expect(pedido.total).to.eql(pedido.items[0].precio * 2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/pedidos",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    { \"producto\": \"{{productoId}}\", \"cantidad\": 2 }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "7. GET /pedidos con token (solo los propios)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const pedidos = pm.response.json().data;",
+              "pm.test('incluye el pedido recién creado', () => pm.expect(pedidos.map(p => p.id)).to.include(pm.collectionVariables.get('pedidoId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/pedidos"
+      }
+    },
+    {
+      "name": "8. GET /pedidos con token inválido (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer token-invalido" }],
+        "url": "{{baseUrl}}/pedidos"
+      }
+    },
+    {
+      "name": "9. Registro de otro usuario (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('emailOtro', 'otro' + Date.now() + '@mail.com');"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Bruno\",\n  \"apellido\": \"Díaz\",\n  \"email\": \"{{emailOtro}}\",\n  \"telefono\": \"1155550001\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Login del otro usuario (200) y guardar token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('tokenOtro', pm.response.json().data.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailOtro}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "11. GET /pedidos con el otro usuario (no ve pedidos ajenos)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const pedidos = pm.response.json().data;",
+              "pm.test('no incluye el pedido de la primera persona', () => pm.expect(pedidos.map(p => p.id)).to.not.include(pm.collectionVariables.get('pedidoId')));",
+              "pm.test('la lista está vacía', () => pm.expect(pedidos).to.have.lengthOf(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenOtro}}" }],
+        "url": "{{baseUrl}}/pedidos"
+      }
+    }
+  ]
+}

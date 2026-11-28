@@ -1,14 +1,14 @@
 import { Router } from 'express';
-import { register, login } from '../controllers/authController.js';
+import { register, login, getMe, updateMe } from '../controllers/authController.js';
+import verifyToken from '../middleware/auth.js';
 
 const router = Router();
 
 router.post('/register', register);
 router.post('/login', login);
 
-// ETAPA 2: cuando exista middleware/auth.js, sumar la ruta del usuario del token:
-//   import verifyToken from '../middleware/auth.js';
-//   import { getMe } from '../controllers/authController.js';
-//   router.get('/me', verifyToken, getMe);
+// Devuelve el usuario del token; se usa al recargar la app para validar la sesión.
+router.get('/me', verifyToken, getMe);
+router.patch('/me', verifyToken, updateMe);
 
 export default router;
