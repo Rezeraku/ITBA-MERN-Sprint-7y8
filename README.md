@@ -1,11 +1,20 @@
-# 🪑 Hermanos Jota — E-commerce artesanal
+# 🪑 Mueblería Hermanos Jota — E-commerce artesanal
 
-**Proyecto final — Full Stack Developer**  
-**ITBA Educación Ejecutiva**
+**Proyecto final — Full Stack Developer (MERN)**  
+**ITBA Educación Ejecutiva — Sprint 7 y 8**
 
-Este repositorio contiene una aplicación e-commerce para **Hermanos Jota**, una mueblería artesanal argentina, desarrollada con un frontend en React y un backend con Express que ofrece una API REST.
+E-commerce completo para **Hermanos Jota**, una mueblería artesanal argentina. Los clientes pueden registrarse, iniciar sesión, armar su carrito y finalizar compras que quedan guardadas a su nombre. Los administradores gestionan el catálogo desde el mismo sitio.
 
-La versión actual del proyecto no usa base de datos ni autenticación real del lado del servidor; la información de productos, opiniones, carrito y sesión se maneja principalmente del lado del cliente y desde archivos de datos del backend.
+## 🌐 Sitios desplegados
+
+| | URL |
+| --- | --- |
+| 🖥️ **Frontend** (Vercel) | https://TU-APP.vercel.app |
+| ⚙️ **API backend** (Render) | https://TU-SERVICIO.onrender.com/api |
+| 🩺 **Health check** | https://TU-SERVICIO.onrender.com/api/health |
+| 📦 **Repositorio** | https://github.com/Rezeraku/ITBA-MERN-Sprint-7y8 |
+
+> ⏳ El backend está en el plan gratuito de Render: si estuvo inactivo, la primera petición puede tardar hasta un minuto mientras el servidor se despierta.
 
 ---
 
@@ -21,341 +30,241 @@ La versión actual del proyecto no usa base de datos ni autenticación real del 
 
 ---
 
-# 🎯 Objetivo del proyecto
+## ✨ Funcionalidades
 
-Desarrollar una experiencia de compra completa para un e-commerce de muebles artesanales, combinando:
+**Usuarios y sesión**
 
-- una interfaz moderna y responsive en React,
-- una API REST con Node.js y Express,
-- navegación por catálogo y detalle de producto,
-- carrito de compras,
-- autenticación local de usuarios,
-- y contenido dinámico como opiniones del cliente.
+- Registro (`/registro`) con la contraseña hasheada con **bcrypt** en el backend.
+- Login (`/login`) que valida contra MongoDB y devuelve un **JWT**.
+- Sesión persistente: el token se guarda en `localStorage` y se valida con `GET /api/auth/me` al recargar.
+- Logout que limpia el token y actualiza el estado global.
+- Perfil editable (`/perfil`): nombre, apellido, teléfono y cambio de contraseña verificando la actual.
 
----
+**Experiencia dinámica**
 
-# 🏗️ Arquitectura del proyecto
+- Navegación condicional: el navbar cambia según haya sesión o no, y muestra el acceso de administración solo a admins.
+- Rutas protegidas (`/perfil`, `/mis-pedidos`) con `<ProtectedRoute>`: sin sesión redirigen a `/login` y, al entrar, vuelven a la página original.
+- Rutas de administración (`/admin/*`) con `<AdminRoute>`.
 
-El repositorio está separado en dos proyectos independientes:
+**Carrito y pedidos**
 
-```text
-ITBA-MERN-Sprint-3y4/
-├── client/   → Frontend en React + Vite
-├── server/   → Backend en Express + API REST
-├── README.md
-└── .gitignore
-```
+- Carrito global con **Context API** y persistencia en `localStorage`.
+- "Finalizar compra" solo con sesión: el `POST /api/pedidos` viaja con `Authorization: Bearer <token>` y el pedido se asocia al usuario del token.
+- El backend toma nombre y precio de cada producto desde la base y calcula el total (no confía en lo que manda el cliente).
+- El carrito se vacía automáticamente tras un pedido exitoso y se redirige a `/mis-pedidos`.
 
-```text
-┌──────────────────────┐      HTTP JSON       ┌──────────────────────┐
-│                      │ ───────────────────► │                      │
-│   client (React)     │                      │   server (Express)    │
-│   localhost:5173     │ ◄────────────────── │   localhost:3001     │
-│                      │      productos,      │                      │
-│                      │      opiniones,      │                      │
-│                      │      etc.            │                      │
-└──────────────────────┘                      └──────────────────────┘
-```
+**Catálogo**
+
+- Listado y detalle de productos desde MongoDB.
+- CRUD de productos para administradores (crear, editar, eliminar).
+- Home con carrusel, destacados, opiniones, newsletter y páginas legales.
 
 ---
 
-# 🛠️ Stack tecnológico actual
+## 🏗️ Arquitectura
 
-| Tecnología | Uso |
+```text
+ITBA-MERN-Sprint-7y8/
+├── client/            → Frontend: React + Vite (desplegado en Vercel)
+├── server/            → Backend: Node.js + Express + Mongoose (desplegado en Render)
+├── postman/           → Colecciones para probar la API
+├── CONTRATOS_API.md   → Endpoints, rutas y nombres acordados
+├── HEALTH_CHECK.md    → Checklist de verificación local y en producción
+└── README.md
+```
+
+```text
+┌────────────────────────┐   HTTPS + JSON           ┌────────────────────────┐            ┌──────────────────┐
+│  Frontend (React)      │   Authorization:         │  API (Express)         │  Mongoose  │  MongoDB Atlas   │
+│  Vercel                │   Bearer <JWT>           │  Render                │ ─────────► │  users           │
+│                        │ ───────────────────────► │                        │            │  products        │
+│  AuthContext           │                          │  CORS → logger →       │ ◄───────── │  orders          │
+│  CartContext           │ ◄─────────────────────── │  verifyToken →         │            │                  │
+│  ProtectedRoute        │   { data, error }        │  controladores         │            │                  │
+└────────────────────────┘                          └────────────────────────┘            └──────────────────┘
+```
+
+### Flujo de una petición protegida (ej. finalizar compra)
+
+1. El usuario inicia sesión → `POST /api/auth/login` → el backend compara la contraseña con `bcrypt.compare` y firma un JWT con `JWT_SECRET`.
+2. `AuthProvider` guarda el token en `localStorage` (clave `hermanos-jota-token`) y el usuario en el estado global.
+3. Al finalizar la compra, `services/api.js` agrega `Authorization: Bearer <token>` y envía `POST /api/pedidos` con `{ items: [{ producto, cantidad }] }`.
+4. El middleware `verifyToken` valida la firma y deja `req.user`. El controlador busca los productos en MongoDB, calcula el total y guarda el pedido con `usuario: req.user.id`.
+5. La API responde `201` → el frontend vacía el carrito y navega a `/mis-pedidos`.
+6. Si el token venció, la API responde `401` y el frontend cierra la sesión automáticamente.
+
+---
+
+## 🛠️ Stack tecnológico
+
+| Capa | Tecnologías |
 | --- | --- |
-| **React** | Interfaz de usuario |
-| **Vite** | Desarrollo y build del frontend |
-| **React Router** | Navegación entre páginas |
-| **Node.js** | Entorno del servidor backend |
-| **Express** | API REST y manejo de rutas |
-| **CORS** | Permitir requests desde el frontend |
-| **CSS3** | Estilos y responsive design |
-| **localStorage** | Persistencia del carrito y sesión de usuario |
+| **Frontend** | React 18, Vite, React Router, Context API, CSS3 |
+| **Backend** | Node.js 20+, Express 5, Mongoose, bcrypt, jsonwebtoken, CORS, dotenv |
+| **Base de datos** | MongoDB Atlas |
+| **Despliegue** | Vercel (frontend), Render (backend), MongoDB Atlas (base) |
+| **Calidad** | `node:test` (tests de backend), Prettier, scripts de health check |
 
 ---
 
-# ⚙️ Backend — `server/`
+## 🔌 API REST
 
-El backend corre con Express y expone varios endpoints REST para servir datos del e-commerce.
+Todas las respuestas tienen la forma `{ "data": ..., "error": null }` o `{ "data": null, "error": { "message", "code" } }`. El detalle de cada endpoint está en [`CONTRATOS_API.md`](./CONTRATOS_API.md).
 
-## Endpoints disponibles
-
-| Método | Ruta | Descripción |
-| --- | --- | --- |
-| `GET` | `/api/productos` | Devuelve el listado completo de productos |
-| `GET` | `/api/productos/:id` | Devuelve un producto por su `id` |
-| `GET` | `/api/opiniones` | Devuelve una lista de opiniones del cliente |
-
-## Middlewares y configuración
-
-La app Express incluye:
-
-- `cors()` para permitir conexiones desde el frontend
-- `express.json({ limit: '100kb' })` para parsear JSON
-- logger global para registrar cada request
-- manejo de rutas no encontradas (`404`)
-- manejador centralizado de errores
-
-## Estructura del backend
-
-```text
-server/
-├── package.json
-├── .env.example
-└── src/
-    ├── app.js
-    ├── server.js
-    ├── controllers/
-    │   ├── productController.js
-    │   └── opinionsController.js
-    ├── data/
-    │   ├── productos.js
-    │   └── opiniones.js
-    ├── middleware/
-    │   ├── logger.js
-    │   ├── notFound.js
-    │   └── errorHandler.js
-    └── routes/
-        ├── products.js
-        └── opinions.js
-```
+| Método | Ruta | Acceso | Descripción |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Público | Estado del servidor y de MongoDB (200 / 503) |
+| `POST` | `/api/auth/register` | Público | Crea un usuario (contraseña hasheada) |
+| `POST` | `/api/auth/login` | Público | Valida credenciales y devuelve el JWT |
+| `GET` | `/api/auth/me` | 🔒 Token | Devuelve el usuario del token |
+| `PATCH` | `/api/auth/me` | 🔒 Token | Actualiza el perfil y/o la contraseña |
+| `GET` | `/api/productos` | Público | Lista el catálogo |
+| `GET` | `/api/productos/:id` | Público | Detalle de un producto |
+| `POST` | `/api/productos` | 🔒 Admin | Crea un producto |
+| `PUT` | `/api/productos/:id` | 🔒 Admin | Actualiza un producto |
+| `DELETE` | `/api/productos/:id` | 🔒 Admin | Elimina un producto |
+| `POST` | `/api/pedidos` | 🔒 Token | Crea un pedido a nombre del usuario del token |
+| `GET` | `/api/pedidos` | 🔒 Token | Lista solo los pedidos del usuario del token |
+| `GET` | `/api/opiniones` | Público | Opiniones de clientes |
 
 ---
 
-# ⚛️ Frontend — `client/`
+## 🧭 Rutas del frontend
 
-El frontend está desarrollado en React bajo Vite y consume la API del backend con `fetch` a través de un cliente HTTP centralizado.
-
-## Funcionalidades principales
-
-- Catálogo de productos
-- Detalle del producto
-- Carrito de compras con persistencia en `localStorage`
-- Login y registro de usuarios
-- Cuenta de usuario
-- Formulario de contacto
-- Páginas legales: términos, privacidad, cambios y devoluciones
-- Carrusel de destacados y secciones de home
-- Listado de opiniones
-
-## Estructura del frontend
-
-```text
-client/
-├── index.html
-├── package.json
-├── vite.config.js
-├── .env.example
-├── public/
-│   └── images/
-│       ├── branding/
-│       ├── icons/
-│       ├── productos/
-│       └── relacionadas/
-└── src/
-    ├── App.jsx
-    ├── main.jsx
-    ├── components/
-    │   ├── cart/
-    │   ├── home/
-    │   ├── layout/
-    │   ├── products/
-    │   └── ui/
-    ├── data/
-    ├── hooks/
-    │   ├── useAuth.js
-    │   └── useOpinions.js
-    ├── pages/
-    │   ├── Home.jsx
-    │   ├── Productos.jsx
-    │   ├── Producto.jsx
-    │   ├── Carrito.jsx
-    │   ├── Login.jsx
-    │   ├── Registro.jsx
-    │   ├── Cuenta.jsx
-    │   ├── Contacto.jsx
-    │   ├── NotFound.jsx
-    │   ├── Terminos.jsx
-    │   ├── Privacidad.jsx
-    │   └── CambiosDevoluciones.jsx
-    ├── services/
-    │   └── api.js
-    ├── styles/
-    │   └── styles.css
-    └── utils/
-```
+| Ruta | Acceso |
+| --- | --- |
+| `/`, `/productos`, `/productos/:id`, `/carrito`, `/contacto` | Público |
+| `/terminos`, `/privacidad`, `/cambios-devoluciones` | Público |
+| `/login`, `/registro` | Público (si ya hay sesión, redirigen) |
+| `/perfil`, `/mis-pedidos` | 🔒 Sesión |
+| `/admin/productos`, `/admin/crear-producto`, `/admin/editar-producto/:id` | 🔒 Admin |
 
 ---
 
-# 🚀 Instalación y ejecución
+## 🔐 Variables de entorno
 
-## Requisitos
+Los secretos **nunca** se escriben en el código ni se suben al repositorio: en local van en archivos `.env` (ignorados por git) y en producción se cargan en el panel de cada plataforma. Hay plantillas en `server/.env.example` y `client/.env.example`.
 
-- [Node.js](https://nodejs.org/) 18 o superior
-- [npm](https://www.npmjs.com/)
+**Backend (`server/.env` / Render)**
+
+| Variable | Descripción |
+| --- | --- |
+| `MONGODB_URI` | Cadena de conexión de MongoDB Atlas |
+| `JWT_SECRET` | Secreto para firmar los JWT (mínimo 32 caracteres; el servidor no arranca sin él) |
+| `JWT_EXPIRES_IN` | Duración de la sesión (opcional, por defecto `7d`) |
+| `CORS_ORIGIN` | URL(s) del frontend permitidas, separadas por coma y sin barra final |
+| `NODE_ENV` | `production` en Render (activa el CORS estricto) |
+| `PORT` | Solo en local; Render lo define automáticamente |
+
+**Frontend (`client/.env` / Vercel)**
+
+| Variable | Descripción |
+| --- | --- |
+| `VITE_API_URL` | URL base de la API **con** `/api` y sin barra final |
+
+---
+
+## 🚀 Instalación local
+
+### Requisitos
+
+- [Node.js](https://nodejs.org/) 20 o superior
 - [Git](https://git-scm.com/)
+- Una base en [MongoDB Atlas](https://www.mongodb.com/atlas) (o la URI que comparte el equipo)
 
-## 1. Clonar el repositorio
+### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/Reiraku73/ITBA-MERN-Sprint-3y4.git
-cd ITBA-MERN-Sprint-3y4
+git clone https://github.com/Rezeraku/ITBA-MERN-Sprint-7y8.git
+cd ITBA-MERN-Sprint-7y8
 ```
 
-## 2. Configurar y levantar el backend
+### 2. Backend
 
 ```bash
 cd server
 npm install
-```
-
-Crear `server/.env` a partir de `server/.env.example`:
-
-```env
-PORT=3001
-```
-
-Ejecutar:
-
-```bash
+cp .env.example .env    # completar MONGODB_URI y JWT_SECRET
+npm run seed            # carga el catálogo inicial (solo la primera vez)
 npm run dev
 ```
 
-La API queda disponible en:
+La API queda en `http://localhost:3000/api` (o el `PORT` que definas).
 
-```text
-http://localhost:3001
-```
+### 3. Frontend
 
-## 3. Configurar y levantar el frontend
-
-En otra terminal, desde la raíz del proyecto:
+En otra terminal:
 
 ```bash
 cd client
 npm install
-```
-
-Crear `client/.env` a partir de `client/.env.example`:
-
-```env
-VITE_API_URL=http://localhost:3001/api
-```
-
-Ejecutar:
-
-```bash
+cp .env.example .env    # VITE_API_URL=http://localhost:3000/api
 npm run dev
 ```
 
-La aplicación queda disponible en:
+La app queda en `http://localhost:5173`.
 
-```text
-http://localhost:5173
-```
+### 4. Crear un administrador (opcional)
 
-> ⚠️ Es necesario tener ambos servidores corriendo simultáneamente para que el frontend pueda consumir la API y mostrar los productos correctamente.
-
----
-
-# 🧪 Probar la API
-
-Ejemplos de requests esperados:
+Registrá una cuenta desde la web y después, desde `server/`:
 
 ```bash
-GET http://localhost:3001/api/productos
-GET http://localhost:3001/api/productos/1
-GET http://localhost:3001/api/opiniones
+npm run make-admin -- tu@mail.com
 ```
 
-Resultados esperados:
+---
 
-- `GET /api/productos` → devuelve JSON con el arreglo de productos
-- `GET /api/productos/:id` → devuelve el producto solicitado o `404`
-- `GET /api/opiniones` → devuelve JSON con las opiniones
+## 🧪 Pruebas y verificación
+
+```bash
+cd server && npm test                                     # tests de auth, pedidos y admin
+npm run health                                            # health check del backend local (desde la raíz)
+npm run health -- https://TU-SERVICIO.onrender.com        # health check del backend en Render
+npm run check:frontend                                    # build, imports, imágenes y config de la API
+```
+
+También hay colecciones de Postman en [`postman/`](./postman) y un checklist manual completo en [`HEALTH_CHECK.md`](./HEALTH_CHECK.md).
 
 ---
 
-# 🧭 Decisiones de implementación
+## ☁️ Despliegue
 
-- **Separación en dos proyectos**: frontend y backend viven en carpetas distintas con dependencias y scripts independientes.
-- **React + Vite**: elección por rendimiento, simplicidad y compatibilidad moderna con React.
-- **Express como API REST**: organiza la lógica del servidor y centraliza los datos de productos/opiniones.
-- **`localStorage` para carrito y sesión**: permite mantener estado sin backend de persistencia.
-- **API service centralizado**: la lógica de requests y manejo de errores queda agrupada en [client/src/services/api.js](client/src/services/api.js).
-- **Rutas públicas y privadas**: la app redirige al usuario según si hay sesión activa.
-- **Datos en archivos del servidor**: el backend expone información desde archivos de datos y no desde una base de datos aún.
+| Pieza | Plataforma | Configuración |
+| --- | --- | --- |
+| Base de datos | MongoDB Atlas | Network Access abierto a `0.0.0.0/0` (Render no tiene IP fija) |
+| Backend | Render (Web Service) | Root `server`, build `npm install`, start `npm start`, health check `/api/health` |
+| Frontend | Vercel | Root `client`, preset Vite, build `npm run build`, output `dist` |
 
----
-
-# 🎨 Diseño y UX
-
-El proyecto mantiene la identidad visual de la marca Hermanos Jota con:
-
-- paleta cálida y artesanal,
-- tipografías de estilo editorial,
-- diseño responsive mobile-first,
-- UX enfocada en compra, navegación y claridad visual,
-- uso de componentes reutilizables para home, productos y layout.
+- `client/vercel.json` reescribe todas las rutas a `index.html` para que React Router funcione al recargar o entrar directo a `/perfil`.
+- `VITE_API_URL` se lee **al compilar**: si cambia, hay que volver a desplegar el frontend.
+- `CORS_ORIGIN` en Render debe coincidir exactamente con la URL de Vercel.
 
 ---
 
-# 📚 Estado actual y próximos pasos
+## 🧭 Decisiones de implementación
 
-## Estado actual
-
-El proyecto ya incluye:
-
-- [x] frontend React con rutas y layout
-- [x] catálogo dinámico de productos
-- [x] detalle de producto
-- [x] carrito con persistencia local
-- [x] login/registro y perfil de usuario
-- [x] formulario de contacto
-- [x] API REST con productos y opiniones
-- [x] manejo de errores y rutas no encontradas
-
-## Mejoras futuras sugeridas
-
-- conectar la app a una base de datos real (MongoDB / Mongoose)
-- implementar autenticación real con JWT y contraseñas hasheadas
-- agregar endpoints `POST`, `PUT` y `DELETE`
-- persistir pedidos y usuarios en backend
-- separar aún más la lógica de negocio y validación de entrada
+- **Hash con bcrypt** antes de guardar; el campo `password` tiene `select: false` y nunca sale en las respuestas.
+- **JWT con payload mínimo** (`id` y `nombre`). El rol de admin se consulta en la base en cada petición, así un permiso revocado deja de valer al instante.
+- **El usuario del pedido sale del token**, nunca del body; precios y total se calculan en el backend.
+- **Context API** para autenticación y carrito, consumidos con los hooks `useAuth` y `useCart`.
+- **Cliente HTTP único** (`client/src/services/api.js`): agrega el token, maneja timeouts, traduce errores y cierra la sesión ante un `401`.
+- **Arranque que falla rápido**: el servidor no levanta si falta `MONGODB_URI` o `JWT_SECRET`.
+- **CORS estricto en producción** a partir de `CORS_ORIGIN`; en desarrollo acepta cualquier `localhost`.
 
 ---
 
-# 🧭 Sprint 7 y 8 — Autenticación, pedidos y despliegue
-
-El trabajo se reparte por etapas. Los **endpoints, las rutas y los nombres acordados** están en [`CONTRATOS_API.md`](./CONTRATOS_API.md): si algo cambia, se cambia ahí primero.
+## 📚 Estado del proyecto
 
 | Etapa | Tema | Estado |
 | --- | --- | --- |
 | 0 | Contratos y nombres | ✅ |
-| 1 | Backend: usuarios y autenticación (`POST /api/auth/register` y `/login`, bcrypt, JWT) | ✅ |
-| 2 | Backend: middleware JWT y pedidos | ⬜ |
-| 3 | Frontend: AuthContext y servicios | ⬜ |
-| 4 | Frontend: rutas protegidas y UI condicional | ⬜ |
-| 5 | Carrito y checkout | ⬜ |
-| 6 | Despliegue en producción | ⬜ |
-
-Para probar la etapa 1: `cd server && npm test` (10 tests) o la colección de Postman en [`postman/`](./postman). Variable nueva en `server/.env`: `JWT_SECRET` (mínimo 32 caracteres; el servidor no arranca sin ella).
-
-> El README se actualiza al final, junto con el despliegue (etapa 6).
-
----
-
-# 🩺 Health Check
-
-El proyecto incluye diagnóstico automático y un checklist manual completo en [`HEALTH_CHECK.md`](./HEALTH_CHECK.md).
-
-```bash
-npm run health                                   # backend local (http://localhost:3000)
-npm run health -- https://TU-SERVICIO.onrender.com   # backend en Render
-npm run check:frontend                           # build, imports, imágenes y configuración de la API
-```
-
-`GET /api/health` devuelve el estado del servidor y de MongoDB (verificado con un ping): 200 si todo está bien y 503 si la base no responde.
+| 1 | Backend: usuarios y autenticación | ✅ |
+| 2 | Backend: middleware JWT y pedidos | ✅ |
+| 3 | Frontend: AuthContext y servicios | ✅ |
+| 4 | Frontend: rutas protegidas y UI condicional | ✅ |
+| 5 | Carrito y checkout | ✅ |
+| 6 | Despliegue en producción | ✅ |
+| Extensión | Administración del catálogo | ✅ |
 
 ---
 
