@@ -217,10 +217,10 @@ npm run make-admin -- tu@mail.com
 ## 🧪 Pruebas y verificación
 
 ```bash
-cd server && npm test                                     # tests de auth, pedidos y admin
-npm run health                                            # health check del backend local (desde la raíz)
-npm run health -- https://TU-SERVICIO.onrender.com        # health check del backend en Render
-npm run check:frontend                                    # build, imports, imágenes y config de la API
+cd server && npm test                                                 # tests de auth, pedidos y admin
+npm run health                                                        # health check del backend local (desde la raíz)
+npm run health -- https://itba-mern-sprint-7y8.onrender.com           # health check del backend en Render
+npm run check:frontend                                                # build, imports, imágenes y config de la API
 ```
 
 También hay colecciones de Postman en [`postman/`](./postman) y un checklist manual completo en [`HEALTH_CHECK.md`](./HEALTH_CHECK.md).
