@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import MobileMenu from './MobileMenu';
 import { useCart } from '../../hooks/useCart';
+import { useAuth } from '../../hooks/useAuth';
 
 export default function Navbar() {
   const { itemCount: cantidadCarrito } = useCart();
+  const { usuario, logout } = useAuth();
   const [state, setState] = useState(false);
 
   function handleNavigate() {
@@ -34,9 +36,28 @@ export default function Navbar() {
           <span aria-hidden="true">☰</span>
         </button>
 
-        <NavLink to="/cuenta" className="header__icon-link">
-          <img src="/icons/user.svg" alt="" width="24" height="24" />
-        </NavLink>
+        <div className="header__session">
+          {usuario ? (
+            <>
+              <NavLink to="/perfil" className="header__session-link">
+                <img src="/icons/user.svg" alt="" width="24" height="24" />
+                <span className="header__session-name">{usuario.nombre}</span>
+              </NavLink>
+              <button type="button" className="header__session-action" onClick={logout}>
+                Salir
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className="header__session-link">
+                Ingresar
+              </NavLink>
+              <NavLink to="/registro" className="header__session-link">
+                Registrarse
+              </NavLink>
+            </>
+          )}
+        </div>
 
         <NavLink to="/carrito" className="header__icon-link header__cart">
           <img src="/icons/cart.svg" alt="" width="24" height="24" />

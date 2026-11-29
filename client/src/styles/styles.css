@@ -290,6 +290,50 @@ section > h2 {
   border-radius: 999px;
 }
 
+/* Sesión en el header: en mobile vive en el menú desplegable. */
+.header__session {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.header__session-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.header__session-link:hover { color: var(--color-siena); }
+.header__session-name {
+  max-width: 10ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header__session-action {
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+}
+.header__session-action:hover { color: var(--color-siena); }
+
+/* Ítems de sesión del menú: solo se muestran en mobile. */
+.nav__session { display: none; }
+.nav__logout {
+  width: 100%;
+  padding: var(--space-1) 0;
+  text-align: left;
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--color-siena);
+}
+.nav__user {
+  padding: var(--space-1) 0;
+  color: var(--color-ink-soft);
+  font-size: 0.9rem;
+}
+
 /* ==========================================================================
    Layout general de secciones
    ========================================================================== */
@@ -1190,6 +1234,10 @@ main > section {
    Responsive — mobile-first (se agrega complejidad a partir de acá)
    ========================================================================== */
 
+@media (max-width: 759px) {
+  .nav__session { display: list-item; }
+}
+
 /* ---------- Tablet (≥760px) ----------
    El header deja de ser colapsable, las secciones ganan aire y las
    grillas de tarjetas pasan de 1 a 2 columnas. */
@@ -1199,6 +1247,7 @@ main > section {
   .header__logo-link img { height: 34px; }
   .header__wordmark { font-size: 1.15rem; letter-spacing: 0.12em; }
   .header__actions { gap: var(--space-2); }
+  .header__session { display: flex; }
 
   .nav__toggle { display: none; }
   .header__nav .nav__list {
@@ -2101,10 +2150,23 @@ main > section {
   font-size: 0.9rem;
   margin-bottom: 1rem;
 }
+.cart-summary__checkout,
 .cart-summary__continue {
   display: inline-flex;
   justify-content: center;
   width: 100%;
+}
+.cart-summary__checkout:disabled,
+.cart-summary__clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.cart-summary__login-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+.cart-summary__continue {
+  margin-top: 0.75rem;
 }
 .cart-summary__clear {
   width: 100%;
@@ -2136,6 +2198,91 @@ main > section {
     grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
     align-items: start;
   }
+}
+
+/* ---------- Mis pedidos ---------- */
+.pedidos {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-2) var(--space-6);
+}
+.pedidos__header { margin-bottom: var(--space-4); }
+.pedidos__eyebrow {
+  margin-bottom: 0.5rem;
+  color: var(--color-siena);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pedidos__count {
+  margin-top: 0.5rem;
+  color: var(--color-ink-soft);
+}
+.pedidos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pedido {
+  padding: var(--space-3);
+  background: rgba(255, 252, 246, 0.75);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+.pedido__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.pedido__fecha {
+  color: var(--color-ink-soft);
+  font-size: 0.9rem;
+}
+.pedido__total {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-siena);
+}
+.pedido__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.pedido__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pedido__item-cantidad {
+  color: var(--color-ink-soft);
+  font-family: var(--font-mono);
+}
+.pedido__item-subtotal {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.pedidos__vacio {
+  max-width: 40rem;
+  padding: var(--space-5) var(--space-3);
+  background: rgba(255, 252, 246, 0.75);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.pedidos__vacio h2 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.8rem, 1.2rem + 1vw, 2.4rem);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pedidos__vacio p {
+  color: var(--color-ink-soft);
+  margin-bottom: 1.5rem;
 }
 
 /* ==========================================================================

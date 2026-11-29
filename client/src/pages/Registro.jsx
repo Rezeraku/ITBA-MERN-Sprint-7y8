@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FormField from '../components/ui/FormField.jsx';
 import { EMAIL_VALIDO, TELEFONO_VALIDO } from '../utils/validators.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -20,6 +20,7 @@ function Register() {
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   function cambiar(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -71,7 +72,8 @@ function Register() {
 
     try {
       await register(datos);
-      navigate('/login');
+      // Conservar el destino original (ej. el carrito) para después del login.
+      navigate('/login', { state: { from: location.state?.from } });
     } catch (err) {
       // El backend ya distingue email repetido (409) de otros datos inválidos.
       const mensaje = getErrorMessage(err, 'No pudimos crear tu cuenta. Probá de nuevo.');
@@ -165,7 +167,10 @@ function Register() {
         </form>
 
         <p className="auth__extra">
-          ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+          ¿Ya tenés cuenta?{' '}
+          <Link to="/login" state={{ from: location.state?.from }}>
+            Iniciá sesión
+          </Link>
         </p>
       </div>
     </section>

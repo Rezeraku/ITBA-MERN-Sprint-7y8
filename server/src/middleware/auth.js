@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../config/jwt.js';
 import { ApiError } from './errorHandler.js';
+import User from '../models/User.js';
 
 // Middleware de la etapa 2: valida el JWT que viaja en
 //   Authorization: Bearer <token>
@@ -31,4 +32,18 @@ export default function verifyToken(req, res, next) {
       new ApiError(401, 'Tu sesión venció o el token no es válido. Iniciá sesión de nuevo.'),
     );
   }
+}
+
+// Se usa SIEMPRE después de verifyToken. El rol se lee de la base y no del
+// token: si a alguien se le quita el permiso, deja de valer al instante y no
+// hay que esperar a que venza la sesión.
+export async function requireAdmin(req, res, next) {
+  const user = await User.findById(req.user?.id);
+  if (!user) throw new ApiError(401, 'La cuenta ya no existe.');
+
+  if (user.role !== 'admin') {
+    throw new ApiError(403, 'Necesitás permisos de administrador para hacer esto.');
+  }
+
+  next();
 }

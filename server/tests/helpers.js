@@ -33,8 +33,14 @@ export function instalarBaseEnMemoria() {
   };
 
   // --- Productos ---
+  Product.find = () => consulta(() => [...db.products]);
   Product.findById = (id) =>
     consulta(() => db.products.find((p) => String(p.id) === String(id)) ?? null);
+  Product.findByIdAndDelete = async (id) => {
+    const indice = db.products.findIndex((p) => String(p.id) === String(id));
+    if (indice === -1) return null;
+    return db.products.splice(indice, 1)[0];
+  };
   Product.prototype.save = async function () {
     await this.validate();
     if (!db.products.includes(this)) db.products.push(this);
