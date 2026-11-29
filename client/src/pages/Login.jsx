@@ -1,17 +1,22 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FormField from '../components/ui/FormField.jsx';
 import { EMAIL_VALIDO } from '../utils/validators.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { getErrorMessage } from '../services/api.js';
+import { destinoInterno } from '../utils/redirects.js';
 
 const FORM_VACIO = { email: '', password: '' };
 
 function Login() {
   const { login, sessionError } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
+  // Destino guardado por ProtectedRoute (o por el checkout): solo rutas internas.
+  const destino = destinoInterno(location.state?.from);
 
   function cambiar(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -43,7 +48,8 @@ function Login() {
     setEnviando(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
-      // Al actualizarse el usuario, la ruta /login redirige a /cuenta.
+      // Volver al destino original (ej. /carrito desde el checkout) o al perfil.
+      navigate(destino, { replace: true });
     } catch (err) {
       setErrores({
         general: getErrorMessage(err, 'No pudimos iniciar sesión. Probá de nuevo.'),
@@ -102,7 +108,10 @@ function Login() {
         </form>
 
         <p className="auth__extra">
-          ¿No tenés cuenta aún? <Link to="/register">Creá una</Link>
+          ¿No tenés cuenta aún?{' '}
+          <Link to="/registro" state={{ from: location.state?.from }}>
+            Creá una
+          </Link>
         </p>
       </div>
     </section>

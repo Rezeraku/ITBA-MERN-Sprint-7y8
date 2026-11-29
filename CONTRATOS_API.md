@@ -10,7 +10,7 @@ Documento de la **etapa 0**: define qué endpoints, rutas y nombres usa todo el 
 | 1 | Backend: usuarios y autenticación | ✅ Hecha |
 | 2 | Backend: middleware JWT y pedidos | ✅ Hecha |
 | 3 | Frontend: AuthContext y servicios | ✅ Hecha |
-| 4 | Frontend: rutas protegidas y UI condicional | ⬜ |
+| 4 | Frontend: rutas protegidas y UI condicional | ✅ Hecha |
 | 5 | Carrito y checkout | ⬜ |
 | 6 | Despliegue en producción | ⬜ |
 
@@ -101,10 +101,10 @@ El token viaja en el encabezado `Authorization: Bearer <token>`.
 
 | Ruta | Acceso | Nota |
 | --- | --- | --- |
-| `/registro` | Público | Hoy es `/register` |
-| `/login` | Público | |
-| `/perfil` | 🔒 Sesión | Hoy es `/cuenta` |
-| `/mis-pedidos` | 🔒 Sesión | Nueva |
+| `/registro` | Público | `/register` redirige acá |
+| `/login` | Público | Vuelve al destino guardado (`state.from`) o a `/perfil` |
+| `/perfil` | 🔒 Sesión | `/cuenta` redirige acá |
+| `/mis-pedidos` | 🔒 Sesión | Lista los pedidos del usuario |
 
 Sin sesión, las rutas protegidas redirigen a `/login`. Las rutas viejas (`/register`, `/cuenta`) pueden quedar como redirección.
 
@@ -115,8 +115,8 @@ Sin sesión, las rutas protegidas redirigen a `/login`. Las rutas viejas (`/regi
 | `models/User.js` ✅, `models/Order.js` ✅ | `context/AuthContext.js` ✅, `context/AuthProvider.jsx` ✅ |
 | `controllers/authController.js` ✅, `controllers/orderController.js` ✅ | `services/authService.js` ✅ (`login`, `register`, `getMe`, `updateMe`) |
 | `routes/auth.js` ✅, `routes/orders.js` ✅ | `services/orderService.js` ✅ (`crearPedido`, `getMisPedidos`) |
-| `middleware/auth.js` ✅ | `components/auth/ProtectedRoute.jsx` (etapa 4) |
-| `config/jwt.js` ✅ | `pages/MisPedidos.jsx` (etapa 4) |
+| `middleware/auth.js` ✅ | `components/auth/ProtectedRoute.jsx` ✅ |
+| `config/jwt.js` ✅ | `pages/MisPedidos.jsx` ✅ |
 
 ## Variables de entorno
 
