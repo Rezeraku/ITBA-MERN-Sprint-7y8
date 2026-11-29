@@ -11,9 +11,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seed.js",
+    "make-admin": "node scripts/make-admin.mjs",
     "health": "node scripts/health-check.mjs",
     "health:crud": "node scripts/test-endpoints.mjs",
-    "test": "node --test tests/auth.test.js tests/orders.test.js"
+    "test": "node --test tests/auth.test.js tests/orders.test.js tests/admin.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

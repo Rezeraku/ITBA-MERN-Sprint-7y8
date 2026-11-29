@@ -8,6 +8,7 @@ process.env.JWT_SECRET = 'secreto-de-prueba-de-al-menos-32-caracteres-xxxxxxxx';
 const { instalarBaseEnMemoria } = await import('./helpers.js');
 const memoria = instalarBaseEnMemoria();
 const { default: app } = await import('../src/app.js');
+const { default: Product } = await import('../src/models/Product.js');
 const jwt = (await import('jsonwebtoken')).default;
 
 const logOriginal = console.log;
@@ -65,11 +66,16 @@ async function crearUsuario(email = `persona${++contador}@mail.com`) {
 }
 
 async function crearProducto({ nombre = 'Silla de roble', precio = 2500 } = {}) {
-  const { status, body } = await pedir('POST', '/productos', {
-    body: { nombre, descripcion: 'Producto de prueba', precio, stock: 10 },
+  // El alta por API requiere ser admin; acá el producto es solo preparación
+  // del escenario, así que se guarda directo en la base en memoria.
+  const producto = new Product({
+    nombre,
+    descripcion: 'Producto de prueba',
+    precio,
+    stock: 10,
   });
-  assert.equal(status, 201);
-  return body.data;
+  await producto.save();
+  return producto.toJSON();
 }
 
 describe('Middleware JWT', () => {

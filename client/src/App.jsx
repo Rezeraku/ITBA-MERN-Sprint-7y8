@@ -7,6 +7,7 @@ import ScrollToTop from './components/layout/ScrollToTop.jsx';
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx';
 import Loading from './components/ui/Loading.jsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
+import AdminRoute from './components/auth/AdminRoute.jsx';
 import CrearProducto from './pages/admin/CrearProducto.jsx';
 import ProductosAdmin from './pages/admin/ProductosAdmin.jsx';
 import EditarProducto from './pages/admin/EditarProducto.jsx';
@@ -65,9 +66,30 @@ function AppRoutes() {
         <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/cambios-devoluciones" element={<CambiosDevoluciones />} />
 
-        <Route path="/admin/crear-producto" element={<CrearProducto />} />
-        <Route path="/admin/productos" element={<ProductosAdmin />} />
-        <Route path="/admin/editar-producto/:id" element={<EditarProducto />} />
+        <Route
+          path="/admin/crear-producto"
+          element={
+            <AdminRoute>
+              <CrearProducto />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/productos"
+          element={
+            <AdminRoute>
+              <ProductosAdmin />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/editar-producto/:id"
+          element={
+            <AdminRoute>
+              <EditarProducto />
+            </AdminRoute>
+          }
+        />
 
         <Route path="/login" element={<LoginRoute />} />
         <Route path="/registro" element={<RegistroRoute />} />

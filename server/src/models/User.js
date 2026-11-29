@@ -17,6 +17,14 @@ const userSchema = new mongoose.Schema(
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'El email no es válido.'],
     },
     telefono: { type: String, trim: true, default: '' },
+    // Solo un admin puede crear, editar y borrar productos. El registro siempre
+    // crea usuarios con rol "user": nadie puede asignarse el rol desde la API.
+    // Para dar el primer permiso se usa `npm run make-admin`.
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
     // Siempre se guarda el HASH de bcrypt, nunca la contraseña. `select: false`
     // evita que salga en las consultas si no se pide a propósito.
     password: {

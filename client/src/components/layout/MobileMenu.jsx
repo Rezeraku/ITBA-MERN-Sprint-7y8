@@ -36,6 +36,13 @@ export default function MobileMenu({ isOpen, onClose }) {
         {usuario ? (
           <>
             <li className="nav__session nav__user">Hola, {usuario.nombre}</li>
+            {usuario.role === 'admin' && (
+              <li className="nav__session">
+                <NavLink onClick={onClose} to="/admin/productos">
+                  Administrar productos
+                </NavLink>
+              </li>
+            )}
             <li className="nav__session">
               <NavLink onClick={onClose} to="/perfil">
                 Mi perfil
