@@ -5,6 +5,7 @@ import router from './routes/products.js';
 import opinionesRouter from './routes/opinions.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
+import ordersRouter from './routes/orders.js';
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
 
@@ -18,10 +19,21 @@ const allowedOrigins = (process.env.CORS_ORIGIN ?? '')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
+// En desarrollo Vite puede cambiar de puerto (5174, 5175…) y el navegador trata
+// "localhost" y "127.0.0.1" como orígenes distintos. Se aceptan ambos en local
+// para no tener que editar CORS_ORIGIN cada vez. En producción sigue estricto.
+const esDesarrollo = process.env.NODE_ENV !== 'production';
+const esOrigenLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 app.use(
   cors({
-    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    origin(origin, callback) {
+      // Sin header Origin (curl, same-origin) o sin lista configurada: se deja pasar.
+      if (!origin || allowedOrigins.length === 0) return callback(null, true);
+      if (esDesarrollo && esOrigenLocal.test(origin)) return callback(null, true);
+      callback(null, allowedOrigins.includes(origin));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
 );
 app.use(logger);
@@ -37,6 +49,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/productos', router);
 app.use('/api/opiniones', opinionesRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/pedidos', ordersRouter);
 
 // Manejo de errores y rutas no encontradas (siempre al final)
 app.use(notFound);

@@ -13,7 +13,7 @@
     "seed": "node src/seed.js",
     "health": "node scripts/health-check.mjs",
     "health:crud": "node scripts/test-endpoints.mjs",
-    "test": "node --test tests/auth.test.js"
+    "test": "node --test tests/auth.test.js tests/orders.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

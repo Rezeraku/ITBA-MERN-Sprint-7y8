@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import FormField from '../components/ui/FormField.jsx';
 import { EMAIL_VALIDO } from '../utils/validators.js';
+import { useAuth } from '../hooks/useAuth.js';
+import { getErrorMessage } from '../services/api.js';
 
 const FORM_VACIO = { email: '', password: '' };
 
-function Login({ onLogin }) {
+function Login() {
+  const { login, sessionError } = useAuth();
   const [form, setForm] = useState(FORM_VACIO);
   const [errores, setErrores] = useState({});
+  const [enviando, setEnviando] = useState(false);
 
   function cambiar(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -29,16 +33,23 @@ function Login({ onLogin }) {
     return nuevosErrores;
   }
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
 
     const erroresEncontrados = validar(form);
     setErrores(erroresEncontrados);
     if (Object.keys(erroresEncontrados).length > 0) return;
 
-    const mensaje = onLogin(form);
-    if (mensaje) {
-      setErrores({ general: mensaje });
+    setEnviando(true);
+    try {
+      await login({ email: form.email.trim(), password: form.password });
+      // Al actualizarse el usuario, la ruta /login redirige a /cuenta.
+    } catch (err) {
+      setErrores({
+        general: getErrorMessage(err, 'No pudimos iniciar sesión. Probá de nuevo.'),
+      });
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -46,6 +57,12 @@ function Login({ onLogin }) {
     <section className="auth">
       <div className="auth__card">
         <h1 className="auth__title">Iniciar sesión</h1>
+
+        {sessionError && (
+          <p className="state-message state-message--error" role="alert">
+            {sessionError}
+          </p>
+        )}
 
         <form className="auth__form" onSubmit={enviar} noValidate>
           <FormField
@@ -74,8 +91,13 @@ function Login({ onLogin }) {
             </p>
           )}
 
-          <button type="submit" className="btn btn--primary auth__submit">
-            Entrar
+          <button
+            type="submit"
+            className="btn btn--primary auth__submit"
+            disabled={enviando}
+            aria-busy={enviando}
+          >
+            {enviando ? 'Ingresando...' : 'Entrar'}
           </button>
         </form>
 
