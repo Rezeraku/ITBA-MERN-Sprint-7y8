@@ -22,7 +22,7 @@ E-commerce completo para **Hermanos Jota**, una mueblería artesanal argentina. 
 
 | Integrante | GitHub |
 | --- | --- |
-| **Orodaz Mateo** | [@Reiraku73](https://github.com/Reiraku73) |
+| **Orodaz Mateo** | [@Rezeraku](https://github.com/Rezeraku) |
 | **Sacca Jurado Maximo Julian** | [@maximosacca](https://github.com/maximosacca) |
 | **Martin de Achaval** | [@martindeachaval](https://github.com/martindeachaval) |
 | **Tomás Zambrano** | [@tommyrk](https://github.com/tommyrk) |
