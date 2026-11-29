@@ -9,9 +9,9 @@ E-commerce completo para **Hermanos Jota**, una mueblería artesanal argentina. 
 
 | | URL |
 | --- | --- |
-| 🖥️ **Frontend** (Vercel) | https://TU-APP.vercel.app |
-| ⚙️ **API backend** (Render) | https://TU-SERVICIO.onrender.com/api |
-| 🩺 **Health check** | https://TU-SERVICIO.onrender.com/api/health |
+| 🖥️ **Frontend** (Vercel) | https://itba-mern-sprint-7y8.vercel.app/ |
+| ⚙️ **API backend** (Render) | https://itba-mern-sprint-7y8.onrender.com/api/productos |
+| 🩺 **Health check** | https://itba-mern-sprint-7y8.onrender.com/api/health |
 | 📦 **Repositorio** | https://github.com/Rezeraku/ITBA-MERN-Sprint-7y8 |
 
 > ⏳ El backend está en el plan gratuito de Render: si estuvo inactivo, la primera petición puede tardar hasta un minuto mientras el servidor se despierta.
