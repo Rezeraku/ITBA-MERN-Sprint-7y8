@@ -1,10 +1,13 @@
 {
   "name": "hermanos-jota",
   "private": true,
-  "description": "Configuración compartida (Prettier) para client/ y backend/",
+  "description": "Configuración compartida (Prettier) para client/ y server/",
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "health": "npm --prefix server run health --",
+    "health:crud": "npm --prefix server run health:crud --",
+    "check:frontend": "npm --prefix client run check --"
   },
   "devDependencies": {
     "prettier": "^3.3.3"

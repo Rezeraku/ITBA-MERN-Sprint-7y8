@@ -2,6 +2,7 @@ import 'dotenv/config.js';
 import app from './app.js';
 import mongoose from 'mongoose';
 import dns from 'node:dns';
+import { assertJwtConfig } from './config/jwt.js';
 
 // En local: fuerza DNS públicos (Google y Cloudflare) para resolver la URI
 // mongodb+srv://. Algunos DNS de routers/proveedores rechazan las consultas SRV
@@ -21,12 +22,13 @@ async function connectDB() {
 
 async function start() {
   try {
+    assertJwtConfig();
     await connectDB();
     app.listen(PORT, () => {
       console.log(`Servidor escuchando en puerto: ${PORT}`);
     });
   } catch (error) {
-    console.log('Error al conectar con MongoDB', error.message);
+    console.log('Error al iniciar el servidor:', error.message);
     process.exit(1);
   }
 }
